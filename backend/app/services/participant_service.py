@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.analytics.cache import invalidate_analytics_cache
+from app.analytics.model_lab import invalidate_model_lab_cache
 from app.core.errors import FaceprintError
 from app.database.models import EnrollmentSession, FaceEmbedding, Participant
 from app.vision.embedder import (
@@ -157,6 +158,7 @@ def rename_participant(db: Session, participant_id: str, new_name: str) -> dict:
     db.refresh(participant)
     invalidate_analytics_cache()
     invalidate_enrolled_profiles_cache()
+    invalidate_model_lab_cache()
     return get_participant_detail(db, participant.id)
 
 
@@ -186,6 +188,7 @@ def delete_participant(db: Session, participant_id: str) -> dict:
     db.commit()
     invalidate_analytics_cache()
     invalidate_enrolled_profiles_cache()
+    invalidate_model_lab_cache()
     logger.info(
         "Deleted participant profile id=%s (cascaded sessions=%d embeddings=%d)",
         participant_id,
@@ -310,6 +313,7 @@ def save_completed_enrollment(db: Session, session_state: EnrollmentSessionState
         db.commit()
         invalidate_analytics_cache()
         invalidate_enrolled_profiles_cache()
+        invalidate_model_lab_cache()
 
         session_state.state = EnrollmentState.COMPLETED
         session_state.wipe_biometrics()

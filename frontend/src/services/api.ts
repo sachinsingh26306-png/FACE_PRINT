@@ -368,3 +368,67 @@ export function savePipelineConfig(payload: {
     body: JSON.stringify(payload),
   });
 }
+
+/* Phase 6.4 — Model Lab */
+
+export function getModelLabReadiness(): Promise<Record<string, unknown>> {
+  return fetchJson("/api/model-lab/readiness");
+}
+
+export function trainClassificationModel(payload: {
+  algorithm: string;
+  params?: Record<string, unknown>;
+  scaler: string;
+  feature_selection: string;
+  dr_method: string;
+  n_components: number;
+  strategy: string;
+  random_seed: number;
+}): Promise<Record<string, unknown>> {
+  return fetchJson("/api/model-lab/train/classification", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function compareClassificationModelsApi(payload: {
+  scaler: string;
+  feature_selection: string;
+  dr_method: string;
+  n_components: number;
+  strategy: string;
+  random_seed: number;
+}): Promise<Record<string, unknown>> {
+  return fetchJson("/api/model-lab/compare/classification", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function trainRegressionModel(payload: {
+  algorithm: string;
+  alpha: number;
+}): Promise<Record<string, unknown>> {
+  return fetchJson("/api/model-lab/train/regression", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function compareRegressionModelsApi(alpha = 1.0): Promise<Record<string, unknown>> {
+  return fetchJson(`/api/model-lab/compare/regression?alpha=${alpha}`);
+}
+
+export function predictExperimentalApi(formData: FormData): Promise<Record<string, unknown>> {
+  return fetchJson("/api/model-lab/predict", {
+    method: "POST",
+    body: formData,
+  });
+}
+
+export function getModelLabHistory(): Promise<{ history: Array<Record<string, unknown>> }> {
+  return fetchJson("/api/model-lab/history");
+}
