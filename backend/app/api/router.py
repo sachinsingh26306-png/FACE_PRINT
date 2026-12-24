@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from app.api.routes import analytics, compare, database, enrollment, health, models, participants, system, ws
+from app.api.routes import analytics, compare, database, enrollment, health, models, participants, research_lab, system, ws
 
 api_router = APIRouter(prefix="/api")
 api_router.include_router(health.router)
@@ -13,4 +13,5 @@ api_router.include_router(participants.router)
 api_router.include_router(enrollment.router)
 api_router.include_router(compare.router)
 api_router.include_router(analytics.router)
+api_router.include_router(research_lab.router)
 api_router.include_router(ws.router)

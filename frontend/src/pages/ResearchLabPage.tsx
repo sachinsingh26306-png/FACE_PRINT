@@ -16,6 +16,10 @@ import {
   getDatasetExplorer,
   getExperimentalStatus,
 } from "@/services/api";
+import { EdaTab } from "@/features/research/EdaTab";
+import { ExperimentsTab } from "@/features/research/ExperimentsTab";
+import { PandasPlayground } from "@/features/research/PandasPlayground";
+import { PreprocessingTab } from "@/features/research/PreprocessingTab";
 import type {
   DatasetExplorerResponse,
   ExperimentalStatusResponse,
@@ -49,6 +53,7 @@ function formatCell(value: string | number | null | undefined, type: "numerical"
 }
 
 export function ResearchLabPage() {
+  const [activeTab, setActiveTab] = useState<"dataset" | "preprocessing" | "eda" | "experiments">("dataset");
   const [expStatus, setExpStatus] = useState<ExperimentalStatusResponse | null>(null);
   const [cloneModalOpen, setCloneModalOpen] = useState(false);
   const [cloneConsent, setCloneConsent] = useState(false);
@@ -366,11 +371,53 @@ export function ResearchLabPage() {
         </div>
       )}
 
-      {error && (
-        <p className="text-[14px]" style={{ color: "var(--fp-error)" }}>
-          {error}
-        </p>
-      )}
+      {/* Research Lab Tabs */}
+      <div
+        className="flex flex-wrap gap-1 rounded-[12px] p-1"
+        style={{ backgroundColor: "var(--fp-surface-muted)", border: "1px solid var(--fp-divider)" }}
+        role="tablist"
+        aria-label="Research Lab sections"
+      >
+        {(
+          [
+            { id: "dataset", label: "Dataset" },
+            { id: "preprocessing", label: "Preprocessing" },
+            { id: "eda", label: "EDA" },
+            { id: "experiments", label: "Experiments" },
+          ] as const
+        ).map((tab) => {
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setActiveTab(tab.id)}
+              className="rounded-[9px] px-4 py-1.5 text-[13px] font-medium transition-colors"
+              style={{
+                backgroundColor: active ? "var(--fp-surface)" : "transparent",
+                color: active ? "var(--fp-text)" : "var(--fp-text-secondary)",
+                boxShadow: active ? "var(--fp-shadow-sm)" : "none",
+              }}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {activeTab === "preprocessing" && <PreprocessingTab />}
+      {activeTab === "eda" && <EdaTab />}
+      {activeTab === "experiments" && <ExperimentsTab />}
+
+      {activeTab === "dataset" && (
+        <>
+          {error && (
+            <p className="text-[14px]" style={{ color: "var(--fp-error)" }}>
+              {error}
+            </p>
+          )}
 
       {/* Dataset Overview Summary */}
       {overview && (
@@ -867,6 +914,11 @@ export function ResearchLabPage() {
             </table>
           </div>
         </section>
+      )}
+
+      {/* Pandas Manipulation Playground */}
+      {data && data.status === "ok" && <PandasPlayground />}
+        </>
       )}
 
       {/* Privacy notice */}

@@ -238,3 +238,66 @@ export function getDatasetExplorer(params: {
   const suffix = qs.toString() ? `?${qs.toString()}` : "";
   return fetchJson<DatasetExplorerResponse>(`/api/analytics/explorer${suffix}`);
 }
+
+/* Phase 6.2 — Research Lab Preprocessing, Pandas, EDA & Guided Experiments */
+
+export function getResearchDiagnostics(params: {
+  outlierFeature?: string;
+  outlierMethod?: "iqr" | "zscore";
+  outlierThreshold?: number;
+} = {}): Promise<Record<string, unknown>> {
+  const qs = new URLSearchParams();
+  if (params.outlierFeature) qs.set("outlier_feature", params.outlierFeature);
+  if (params.outlierMethod) qs.set("outlier_method", params.outlierMethod);
+  if (params.outlierThreshold !== undefined) qs.set("outlier_threshold", String(params.outlierThreshold));
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  return fetchJson(`/api/research-lab/diagnostics${suffix}`);
+}
+
+export function previewPreprocessing(payload: {
+  operations: Array<Record<string, unknown>>;
+  preview_feature?: string;
+}): Promise<Record<string, unknown>> {
+  return fetchJson("/api/research-lab/preprocess/preview", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function runPandasDemo(payload: {
+  operation: string;
+  columns?: string[];
+  group_by?: string;
+  value_col?: string;
+  filter_pose?: string;
+  sort_by?: string;
+  sort_dir?: "asc" | "desc";
+}): Promise<Record<string, unknown>> {
+  return fetchJson("/api/research-lab/pandas-demo", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getEdaExploration(params: {
+  xFeature: string;
+  yFeature?: string;
+  groupBy: string;
+  minQuality?: number | null;
+}): Promise<Record<string, unknown>> {
+  const qs = new URLSearchParams({
+    x_feature: params.xFeature,
+    group_by: params.groupBy,
+  });
+  if (params.yFeature) qs.set("y_feature", params.yFeature);
+  if (params.minQuality !== null && params.minQuality !== undefined) {
+    qs.set("min_quality", String(params.minQuality));
+  }
+  return fetchJson(`/api/research-lab/eda?${qs.toString()}`);
+}
+
+export function getResearchExperiments(): Promise<Record<string, unknown>> {
+  return fetchJson("/api/research-lab/experiments");
+}
