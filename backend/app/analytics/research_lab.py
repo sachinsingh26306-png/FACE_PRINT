@@ -441,6 +441,8 @@ def apply_preprocessing_pipeline(
         "transformed_stats": trans_stats,
         "original_histogram": _histogram_bins(original_df[active_feature]) if active_feature in original_df.columns else {"centers": [], "counts": []},
         "transformed_histogram": _histogram_bins(working_df[active_feature]) if active_feature in working_df.columns else {"centers": [], "counts": []},
+        "original_values": [_safe_float(v, 4) for v in pd.to_numeric(original_df[active_feature], errors="coerce").dropna().head(400).tolist()] if active_feature in original_df.columns else [],
+        "transformed_values": [_safe_float(v, 4) for v in pd.to_numeric(working_df[active_feature], errors="coerce").dropna().head(400).tolist()] if active_feature in working_df.columns else [],
         "formula": last_formula,
         "affected_samples": last_affected,
         "encoding_preview": encoding_preview,
@@ -751,11 +753,20 @@ def compute_research_experiments(ds: ExtractedDataset) -> dict[str, Any]:
     a_df = rec_df.dropna(subset=["brightness", "similarity"])
     exp_a_pearson = None
     exp_a_spearman = None
+    trend_line = None
     a_observations: list[str] = []
     if len(a_df) >= 3:
         b_vals = a_df["brightness"].to_numpy(dtype=np.float64)
         s_vals = a_df["similarity"].to_numpy(dtype=np.float64)
         if float(np.std(b_vals, ddof=1)) > 1e-12 and float(np.std(s_vals, ddof=1)) > 1e-12:
+            slope, intercept = np.polyfit(b_vals, s_vals, 1)
+            x_min, x_max = float(np.min(b_vals)), float(np.max(b_vals))
+            trend_line = {
+                "slope": _safe_float(slope, 5),
+                "intercept": _safe_float(intercept, 4),
+                "x": [round(x_min, 2), round(x_max, 2)],
+                "y": [round(float(slope * x_min + intercept), 4), round(float(slope * x_max + intercept), 4)],
+            }
             rp, pp = scipy_stats.pearsonr(b_vals, s_vals)
             rs, ps = scipy_stats.spearmanr(b_vals, s_vals)
             exp_a_pearson = {"r": _safe_float(rp, 4), "p_value": _safe_float(pp, 5)}
@@ -783,6 +794,7 @@ def compute_research_experiments(ds: ExtractedDataset) -> dict[str, Any]:
         "similarity_stats": _series_stats(a_df["similarity"]) if not a_df.empty else None,
         "pearson": exp_a_pearson,
         "spearman": exp_a_spearman,
+        "trend_line": trend_line,
         "points": a_df.to_dict(orient="records"),
         "observations": a_observations,
         "methodology_note": (

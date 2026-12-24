@@ -8,7 +8,12 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.analytics.cache import get_analytics_cache
 from app.analytics.dataset import extract_dataset
+from app.analytics.research_findings import (
+    compute_eda_visual_extras,
+    compute_research_findings,
+)
 from app.analytics.research_lab import (
     apply_preprocessing_pipeline,
     compute_cleaning_diagnostics,
@@ -16,6 +21,7 @@ from app.analytics.research_lab import (
     compute_research_experiments,
     run_pandas_operation,
 )
+from app.analytics.verification import run_verification_evaluation
 from app.database.session import get_db
 
 router = APIRouter(prefix="/research-lab", tags=["research-lab"])
@@ -105,3 +111,39 @@ def read_eda_exploration(
 def read_research_experiments(db: Session = Depends(get_db)) -> dict:
     ds = extract_dataset(db)
     return compute_research_experiments(ds)
+
+
+@router.get("/eda-visuals")
+def read_eda_visuals(db: Session = Depends(get_db)) -> dict:
+    ds = extract_dataset(db)
+    cache = get_analytics_cache()
+    cached = cache.get("rl:eda-visuals", ds.dataset_hash)
+    if cached is not None:
+        return cached
+    res = compute_eda_visual_extras(ds)
+    cache.set("rl:eda-visuals", ds.dataset_hash, res)
+    return res
+
+
+@router.get("/verification")
+def read_verification_visuals(db: Session = Depends(get_db)) -> dict:
+    ds = extract_dataset(db)
+    cache = get_analytics_cache()
+    cached = cache.get("rl:verification", ds.dataset_hash)
+    if cached is not None:
+        return cached
+    res = run_verification_evaluation(ds)
+    cache.set("rl:verification", ds.dataset_hash, res)
+    return res
+
+
+@router.get("/findings")
+def read_research_findings(db: Session = Depends(get_db)) -> dict:
+    ds = extract_dataset(db)
+    cache = get_analytics_cache()
+    cached = cache.get("rl:findings", ds.dataset_hash)
+    if cached is not None:
+        return cached
+    res = compute_research_findings(ds)
+    cache.set("rl:findings", ds.dataset_hash, res)
+    return res

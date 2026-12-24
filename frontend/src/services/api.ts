@@ -432,3 +432,17 @@ export function predictExperimentalApi(formData: FormData): Promise<Record<strin
 export function getModelLabHistory(): Promise<{ history: Array<Record<string, unknown>> }> {
   return fetchJson("/api/model-lab/history");
 }
+
+/* Phase 6.5 — Visual Research Lab, Verification Threshold Explorer & Findings */
+
+export function getEdaVisuals(): Promise<Record<string, unknown>> {
+  return fetchJson("/api/research-lab/eda-visuals");
+}
+
+export function getResearchVerification(): Promise<Record<string, unknown>> {
+  return fetchJson("/api/research-lab/verification");
+}
+
+export function getResearchFindings(): Promise<Record<string, unknown>> {
+  return fetchJson("/api/research-lab/findings");
+}

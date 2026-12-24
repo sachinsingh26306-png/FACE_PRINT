@@ -484,39 +484,88 @@ export function ModelLabTab() {
                 </div>
               )}
 
-              {clsCompare?.status === "ok" && (
-                <div className="overflow-x-auto pt-2" style={{ borderTop: clsResult ? "1px solid var(--fp-divider)" : undefined }}>
-                  <h3 className="mb-2 text-[14px] font-semibold">
-                    Model comparison (best by {String(clsCompare.selection_metric)}: {String(clsCompare.best_algorithm)})
-                  </h3>
-                  <table className="w-full text-left text-[12px]">
-                    <thead>
-                      <tr style={{ color: "var(--fp-text-secondary)", borderBottom: "1px solid var(--fp-divider)" }}>
-                        <th className="py-1.5 pr-3 font-medium">Model</th>
-                        <th className="py-1.5 pr-3 font-medium">Val acc</th>
-                        <th className="py-1.5 pr-3 font-medium">Test acc</th>
-                        <th className="py-1.5 pr-3 font-medium">Macro P</th>
-                        <th className="py-1.5 pr-3 font-medium">Macro R</th>
-                        <th className="py-1.5 pr-3 font-medium">Macro F1</th>
-                        <th className="py-1.5 font-medium">Train ms</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {((clsCompare.models as Array<Record<string, unknown>>) ?? []).map((m) => (
-                        <tr key={String(m.algorithm)} style={{ borderBottom: "1px solid var(--fp-divider)" }}>
-                          <td className="py-1.5 pr-3 font-medium">{String(m.algorithm)}</td>
-                          <td className="py-1.5 pr-3 tabular-nums">{String(m.val_accuracy ?? "N/A")}</td>
-                          <td className="py-1.5 pr-3 tabular-nums">{String(m.test_accuracy)}</td>
-                          <td className="py-1.5 pr-3 tabular-nums">{String(m.macro_precision)}</td>
-                          <td className="py-1.5 pr-3 tabular-nums">{String(m.macro_recall)}</td>
-                          <td className="py-1.5 pr-3 tabular-nums">{String(m.macro_f1)}</td>
-                          <td className="py-1.5 tabular-nums">{String(m.train_duration_ms)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+              {clsCompare?.status === "ok" && (() => {
+                const models = (clsCompare.models as Array<Record<string, unknown>>) ?? [];
+                return (
+                  <div className="space-y-4 pt-3" style={{ borderTop: clsResult ? "1px solid var(--fp-divider)" : undefined }}>
+                    <h3 className="text-[15px] font-semibold">
+                      Model comparison (best by {String(clsCompare.selection_metric)}: {String(clsCompare.best_algorithm)})
+                    </h3>
+                    <div className="grid gap-4 lg:grid-cols-2">
+                      <PlotlyChart
+                        height={250}
+                        showToolbar
+                        exportName="modellab-cls-accuracy"
+                        data={[
+                          {
+                            type: "bar",
+                            name: "Train accuracy",
+                            x: models.map((m) => String(m.algorithm)),
+                            y: models.map((m) => Number(m.train_accuracy ?? 0)),
+                            marker: { color: "#8B98A8" },
+                          },
+                          {
+                            type: "bar",
+                            name: "Held-out test accuracy",
+                            x: models.map((m) => String(m.algorithm)),
+                            y: models.map((m) => Number(m.test_accuracy ?? 0)),
+                            marker: { color: "#2859D9" },
+                          },
+                        ]}
+                        layout={{ barmode: "group", title: "Train vs Held-Out Accuracy", yaxis: { title: "Accuracy", range: [0, 1.08] } }}
+                      />
+                      <PlotlyChart
+                        height={250}
+                        showToolbar
+                        exportName="modellab-cls-runtime"
+                        data={[
+                          {
+                            type: "bar",
+                            name: "Train time (ms)",
+                            x: models.map((m) => String(m.algorithm)),
+                            y: models.map((m) => Number(m.train_duration_ms ?? 0)),
+                            marker: { color: "#18765B" },
+                          },
+                        ]}
+                        layout={{ title: "Training Runtime (ms)", yaxis: { title: "ms" } }}
+                      />
+                    </div>
+                    <details className="text-[12px]">
+                      <summary className="cursor-pointer font-medium" style={{ color: "var(--fp-accent)" }}>
+                        View detailed metrics table
+                      </summary>
+                      <div className="mt-2 overflow-x-auto">
+                        <table className="w-full text-left">
+                          <thead>
+                            <tr style={{ color: "var(--fp-text-secondary)", borderBottom: "1px solid var(--fp-divider)" }}>
+                              <th className="py-1.5 pr-3 font-medium">Model</th>
+                              <th className="py-1.5 pr-3 font-medium">Val acc</th>
+                              <th className="py-1.5 pr-3 font-medium">Test acc</th>
+                              <th className="py-1.5 pr-3 font-medium">Macro P</th>
+                              <th className="py-1.5 pr-3 font-medium">Macro R</th>
+                              <th className="py-1.5 pr-3 font-medium">Macro F1</th>
+                              <th className="py-1.5 font-medium">Train ms</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {models.map((m) => (
+                              <tr key={String(m.algorithm)} style={{ borderBottom: "1px solid var(--fp-divider)" }}>
+                                <td className="py-1.5 pr-3 font-medium">{String(m.algorithm)}</td>
+                                <td className="py-1.5 pr-3 tabular-nums">{String(m.val_accuracy ?? "N/A")}</td>
+                                <td className="py-1.5 pr-3 tabular-nums">{String(m.test_accuracy)}</td>
+                                <td className="py-1.5 pr-3 tabular-nums">{String(m.macro_precision)}</td>
+                                <td className="py-1.5 pr-3 tabular-nums">{String(m.macro_recall)}</td>
+                                <td className="py-1.5 pr-3 tabular-nums">{String(m.macro_f1)}</td>
+                                <td className="py-1.5 tabular-nums">{String(m.train_duration_ms)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </details>
+                  </div>
+                );
+              })()}
             </>
           ) : (
             <>
@@ -562,30 +611,54 @@ export function ModelLabTab() {
                   </p>
                 </div>
               )}
-              {regCompare?.status === "ok" && (
-                <table className="w-full text-left text-[12px]">
-                  <thead>
-                    <tr style={{ color: "var(--fp-text-secondary)", borderBottom: "1px solid var(--fp-divider)" }}>
-                      <th className="py-1.5 pr-3 font-medium">Regressor</th>
-                      <th className="py-1.5 pr-3 font-medium">MAE</th>
-                      <th className="py-1.5 pr-3 font-medium">RMSE</th>
-                      <th className="py-1.5 pr-3 font-medium">R²</th>
-                      <th className="py-1.5 font-medium">Train ms</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {((regCompare.models as Array<Record<string, unknown>>) ?? []).map((m) => (
-                      <tr key={String(m.algorithm)} style={{ borderBottom: "1px solid var(--fp-divider)" }}>
-                        <td className="py-1.5 pr-3 font-medium">{String(m.algorithm)}</td>
-                        <td className="py-1.5 pr-3 tabular-nums">{String(m.mae)}</td>
-                        <td className="py-1.5 pr-3 tabular-nums">{String(m.rmse)}</td>
-                        <td className="py-1.5 pr-3 tabular-nums">{String(m.r2)}</td>
-                        <td className="py-1.5 tabular-nums">{String(m.train_duration_ms)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
+              {regCompare?.status === "ok" && (() => {
+                const rmodels = (regCompare.models as Array<Record<string, unknown>>) ?? [];
+                return (
+                  <div className="space-y-4 pt-2">
+                    <div className="grid gap-4 lg:grid-cols-2">
+                      <PlotlyChart
+                        height={240}
+                        showToolbar
+                        exportName="modellab-reg-errors"
+                        data={[
+                          {
+                            type: "bar",
+                            name: "MAE",
+                            x: rmodels.map((m) => String(m.algorithm)),
+                            y: rmodels.map((m) => Number(m.mae ?? 0)),
+                            marker: { color: "#2859D9" },
+                          },
+                          {
+                            type: "bar",
+                            name: "RMSE",
+                            x: rmodels.map((m) => String(m.algorithm)),
+                            y: rmodels.map((m) => Number(m.rmse ?? 0)),
+                            marker: { color: "#8B98A8" },
+                          },
+                        ]}
+                        layout={{ barmode: "group", title: "MAE & RMSE Comparison", yaxis: { title: "Error" } }}
+                      />
+                      <PlotlyChart
+                        height={240}
+                        showToolbar
+                        exportName="modellab-reg-r2"
+                        data={[
+                          {
+                            type: "bar",
+                            x: rmodels.map((m) => String(m.algorithm)),
+                            y: rmodels.map((m) => Number(m.r2 ?? 0)),
+                            marker: { color: rmodels.map((m) => (Number(m.r2 ?? 0) < 0 ? "#C73636" : "#18765B")) },
+                          },
+                        ]}
+                        layout={{
+                          title: "R² Score (Zero Baseline Shown)",
+                          yaxis: { title: "R²", zeroline: true, zerolinewidth: 2, zerolinecolor: "#626873" },
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })()}
             </>
           )}
         </section>

@@ -71,6 +71,8 @@ interface PreviewPayload {
   transformed_stats: StatsObj;
   original_histogram: HistObj;
   transformed_histogram: HistObj;
+  original_values?: number[];
+  transformed_values?: number[];
   formula: string | null;
   affected_samples: number;
   descriptive_notice: string;
@@ -443,6 +445,8 @@ export function PreprocessingTab() {
             </p>
             <PlotlyChart
               height={220}
+              showToolbar
+              exportName="preprocess-original"
               data={[
                 {
                   type: "bar",
@@ -467,6 +471,8 @@ export function PreprocessingTab() {
             </p>
             <PlotlyChart
               height={220}
+              showToolbar
+              exportName="preprocess-transformed"
               data={[
                 {
                   type: "bar",
@@ -478,6 +484,37 @@ export function PreprocessingTab() {
               layout={{ margin: { t: 16, r: 12, b: 38, l: 42 }, xaxis: { title: preview.preview_feature }, yaxis: { title: "Count" } }}
             />
           </div>
+
+          {(preview.original_values?.length ?? 0) > 0 && (
+            <div
+              className="rounded-[18px] p-4 lg:col-span-2"
+              style={{ backgroundColor: "var(--fp-surface)", border: "1px solid var(--fp-divider)" }}
+            >
+              <h3 className="text-[14px] font-semibold" style={{ color: "var(--fp-text)" }}>
+                Before &amp; after box plots · {preview.preview_feature.replace(/_/g, " ")}
+              </h3>
+              <PlotlyChart
+                height={210}
+                showToolbar
+                exportName="preprocess-boxplot"
+                data={[
+                  {
+                    type: "box",
+                    name: "Original",
+                    y: preview.original_values ?? [],
+                    marker: { color: "#626873" },
+                  },
+                  {
+                    type: "box",
+                    name: "Working / Transformed",
+                    y: preview.transformed_values ?? [],
+                    marker: { color: "#2859D9" },
+                  },
+                ]}
+                layout={{ margin: { t: 16, r: 12, b: 32, l: 48 }, yaxis: { title: preview.preview_feature } }}
+              />
+            </div>
+          )}
         </section>
       )}
 

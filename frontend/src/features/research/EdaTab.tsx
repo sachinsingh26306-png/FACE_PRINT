@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { PlotlyChart } from "@/components/PlotlyChart";
-import { getEdaExploration } from "@/services/api";
+import { getEdaExploration, getEdaVisuals } from "@/services/api";
 
-type ChartKind = "histogram" | "box" | "bar" | "scatter" | "density" | "violin" | "heatmap";
+type ChartKind = "histogram" | "box" | "bar" | "scatter" | "density" | "violin" | "heatmap" | "spearman" | "clustered" | "facet";
 
 interface EdaStats {
   count: number;
@@ -53,16 +53,21 @@ export function EdaTab() {
   const [groupBy, setGroupBy] = useState("participant_code");
   const [minQuality, setMinQuality] = useState("");
   const [data, setData] = useState<EdaPayload | null>(null);
+  const [visuals, setVisuals] = useState<Record<string, unknown> | null>(null);
 
   const load = useCallback(async () => {
     const mq = minQuality.trim() === "" ? null : Number(minQuality);
-    const res = (await getEdaExploration({
-      xFeature,
-      yFeature,
-      groupBy,
-      minQuality: mq !== null && Number.isFinite(mq) ? mq : null,
-    })) as unknown as EdaPayload;
-    setData(res);
+    const [res, vis] = await Promise.all([
+      getEdaExploration({
+        xFeature,
+        yFeature,
+        groupBy,
+        minQuality: mq !== null && Number.isFinite(mq) ? mq : null,
+      }),
+      getEdaVisuals(),
+    ]);
+    setData(res as unknown as EdaPayload);
+    setVisuals(vis);
   }, [xFeature, yFeature, groupBy, minQuality]);
 
   useEffect(() => {
@@ -99,6 +104,56 @@ export function EdaTab() {
           reversescale: true,
         },
       ];
+    }
+    if (chart === "spearman") {
+      const sh = (visuals?.spearman_heatmap as { labels: string[]; z: Array<Array<number | null>> } | undefined) ?? data.heatmap;
+      return [
+        {
+          type: "heatmap",
+          x: sh.labels,
+          y: sh.labels,
+          z: sh.z,
+          zmin: -1,
+          zmax: 1,
+          colorscale: "RdBu",
+          reversescale: true,
+        },
+      ];
+    }
+    if (chart === "clustered") {
+      const hh = visuals?.hierarchical_heatmap as { ordered_labels: string[]; ordered_z: number[][] } | undefined;
+      return hh
+        ? [
+            {
+              type: "heatmap",
+              x: hh.ordered_labels,
+              y: hh.ordered_labels,
+              z: hh.ordered_z,
+              zmin: -1,
+              zmax: 1,
+              colorscale: "RdBu",
+              reversescale: true,
+            },
+          ]
+        : [];
+    }
+    if (chart === "facet") {
+      const recs = (visuals?.facet_records as Array<Record<string, unknown>> | undefined) ?? [];
+      const uniqueGroups = Array.from(new Set(recs.map((r) => String(r[groupBy] ?? "")))).slice(0, 6);
+      return uniqueGroups.map((g, idx) => {
+        const sub = recs.filter((r) => String(r[groupBy] ?? "") === g);
+        const ax = idx === 0 ? "" : String(idx + 1);
+        return {
+          type: "scatter",
+          mode: "markers",
+          name: g,
+          x: sub.map((r) => r[xFeature]),
+          y: sub.map((r) => r[yFeature]),
+          xaxis: `x${ax}`,
+          yaxis: `y${ax}`,
+          marker: { size: 6, opacity: 0.78 },
+        };
+      });
     }
     if (chart === "bar") {
       return [
@@ -181,7 +236,10 @@ export function EdaTab() {
             <option value="violin">Violin plot</option>
             <option value="density">Density (KDE)</option>
             <option value="bar">Bar chart (group counts)</option>
-            <option value="heatmap">Correlation heatmap</option>
+            <option value="heatmap">Pearson correlation heatmap</option>
+            <option value="spearman">Spearman correlation heatmap</option>
+            <option value="clustered">Hierarchical clustered heatmap</option>
+            <option value="facet">Facet grid (subplots)</option>
           </select>
         </div>
 
@@ -264,34 +322,52 @@ export function EdaTab() {
           <span className="font-semibold" style={{ color: "var(--fp-text)" }}>
             {chart === "heatmap"
               ? "Pearson correlation matrix"
-              : `${xFeature.replace(/_/g, " ")}${chart === "scatter" ? ` vs ${yFeature.replace(/_/g, " ")}` : ""}`}
+              : chart === "spearman"
+                ? "Spearman rank correlation matrix"
+                : chart === "clustered"
+                  ? "Hierarchically clustered correlation heatmap (average linkage)"
+                  : chart === "facet"
+                    ? `Facet grid by ${groupBy.replace(/_/g, " ")} (${xFeature} vs ${yFeature})`
+                    : `${xFeature.replace(/_/g, " ")}${chart === "scatter" ? ` vs ${yFeature.replace(/_/g, " ")}` : ""}`}
           </span>
           {chart === "scatter" && data?.pearson && data?.spearman && (
             <span className="tabular-nums text-[12px]" style={{ color: "var(--fp-text-secondary)" }}>
-              Pearson r = {data.pearson.r ?? "—"} (p={data.pearson.p_value ?? "—"}) · Spearman ρ = {data.spearman.r ?? "—"} (n={data.pearson.n})
+              Pearson r = {data.pearson.r ?? "—"} · Spearman ρ = {data.spearman.r ?? "—"} (n={data.pearson.n})
             </span>
           )}
         </div>
         <PlotlyChart
-          height={340}
+          height={360}
+          showToolbar
+          exportName={`faceprint-eda-${chart}`}
           data={traces}
-          layout={{
-            barmode: chart === "histogram" ? "overlay" : undefined,
-            xaxis: { title: chart === "bar" ? groupBy : chart === "heatmap" ? undefined : xFeature },
-            yaxis: {
-              title:
-                chart === "bar"
-                  ? "Sample count"
-                  : chart === "density"
-                    ? "Density"
-                    : chart === "scatter"
-                      ? yFeature
-                      : chart === "heatmap"
-                        ? undefined
-                        : xFeature,
-            },
-          }}
+          layout={
+            chart === "facet"
+              ? {
+                  grid: { rows: 2, columns: 3, pattern: "independent" },
+                  showlegend: true,
+                }
+              : {
+                  barmode: chart === "histogram" ? "overlay" : undefined,
+                  xaxis: { title: chart === "bar" ? groupBy : ["heatmap", "spearman", "clustered"].includes(chart) ? undefined : xFeature },
+                  yaxis: {
+                    title:
+                      chart === "bar"
+                        ? "Sample count"
+                        : chart === "density"
+                          ? "Density"
+                          : chart === "scatter"
+                            ? yFeature
+                            : ["heatmap", "spearman", "clustered"].includes(chart)
+                              ? undefined
+                              : xFeature,
+                  },
+                }
+          }
         />
+        <p className="mt-2 text-[12px]" style={{ color: "var(--fp-text-secondary)" }}>
+          Consecutive webcam frames within a session are correlated, not independent participants. Treat correlations as descriptive summaries rather than strong inferential proof.
+        </p>
       </section>
 
       {/* Complete Descriptive Statistics */}

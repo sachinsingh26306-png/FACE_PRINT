@@ -72,6 +72,7 @@ def compute_explorer_payload(
     avail_poses = sorted(df["pose_category"].dropna().unique().tolist()) if not df.empty else []
 
     class_distribution = []
+    pose_distribution = []
     if not df.empty:
         counts = df.groupby("participant_code").size().sort_index()
         sess_counts = df.groupby("participant_code")["session_code"].nunique()
@@ -81,6 +82,15 @@ def compute_explorer_payload(
                     "participant_code": str(code),
                     "sample_count": int(cnt),
                     "session_count": int(sess_counts.get(code, 0)),
+                    "share": round(float(cnt) / max(1, len(df)), 4),
+                }
+            )
+        p_counts = df.groupby("pose_category").size().sort_index()
+        for pose_name, cnt in p_counts.items():
+            pose_distribution.append(
+                {
+                    "pose_category": str(pose_name),
+                    "sample_count": int(cnt),
                     "share": round(float(cnt) / max(1, len(df)), 4),
                 }
             )
@@ -110,6 +120,7 @@ def compute_explorer_payload(
         "invalid_values": int(invalid_values),
         "zero_variance_features": ds.zero_variance_features,
         "class_distribution": class_distribution,
+        "pose_distribution": pose_distribution,
     }
 
     if df.empty:

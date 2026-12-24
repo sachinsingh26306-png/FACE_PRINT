@@ -14,6 +14,7 @@ interface ExperimentsPayload {
     session_count?: number;
     pearson?: { r: number | null; p_value: number | null } | null;
     spearman?: { r: number | null; p_value: number | null } | null;
+    trend_line?: { slope: number; intercept: number; x: number[]; y: number[] } | null;
     points?: Array<{ brightness: number; similarity: number; participant_code: string; pose_category: string }>;
     observations?: string[];
     methodology_note?: string;
@@ -113,17 +114,33 @@ export function ExperimentsTab() {
 
         <PlotlyChart
           height={290}
-          data={aGroups.map((code) => {
-            const sub = aPoints.filter((p) => p.participant_code === code);
-            return {
-              type: "scatter",
-              mode: "markers",
-              name: code,
-              x: sub.map((p) => p.brightness),
-              y: sub.map((p) => p.similarity),
-              marker: { size: 7, opacity: 0.8 },
-            };
-          })}
+          showToolbar
+          exportName="experiment-a-lighting"
+          data={[
+            ...aGroups.map((code) => {
+              const sub = aPoints.filter((p) => p.participant_code === code);
+              return {
+                type: "scatter",
+                mode: "markers",
+                name: code,
+                x: sub.map((p) => p.brightness),
+                y: sub.map((p) => p.similarity),
+                marker: { size: 7, opacity: 0.8 },
+              };
+            }),
+            ...(expA.trend_line
+              ? [
+                  {
+                    type: "scatter",
+                    mode: "lines",
+                    name: "Descriptive trend",
+                    x: expA.trend_line.x,
+                    y: expA.trend_line.y,
+                    line: { color: "#D97706", width: 2, dash: "dash" },
+                  },
+                ]
+              : []),
+          ]}
           layout={{
             xaxis: { title: "Brightness" },
             yaxis: { title: "Cross-session cosine similarity" },
@@ -158,6 +175,8 @@ export function ExperimentsTab() {
 
         <PlotlyChart
           height={280}
+          showToolbar
+          exportName="experiment-b-pose"
           data={(expB.pose_stats ?? []).map((ps) => ({
             type: "box",
             name: ps.pose,

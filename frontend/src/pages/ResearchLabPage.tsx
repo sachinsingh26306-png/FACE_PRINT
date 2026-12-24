@@ -19,9 +19,12 @@ import {
 import { EdaTab } from "@/features/research/EdaTab";
 import { ExperimentsTab } from "@/features/research/ExperimentsTab";
 import { FeatureEngineeringTab } from "@/features/research/FeatureEngineeringTab";
+import { FindingsTab } from "@/features/research/FindingsTab";
 import { ModelLabTab } from "@/features/research/ModelLabTab";
 import { PandasPlayground } from "@/features/research/PandasPlayground";
 import { PreprocessingTab } from "@/features/research/PreprocessingTab";
+import { VerificationTab } from "@/features/research/VerificationTab";
+import { PlotlyChart } from "@/components/PlotlyChart";
 import type {
   DatasetExplorerResponse,
   ExperimentalStatusResponse,
@@ -55,7 +58,8 @@ function formatCell(value: string | number | null | undefined, type: "numerical"
 }
 
 export function ResearchLabPage() {
-  const [activeTab, setActiveTab] = useState<"dataset" | "preprocessing" | "eda" | "features" | "model_lab" | "experiments">("dataset");
+  const [activeTab, setActiveTab] = useState<"dataset" | "preprocessing" | "eda" | "features" | "model_lab" | "verification" | "experiments" | "findings">("dataset");
+  const [showDataTable, setShowDataTable] = useState(false);
   const [expStatus, setExpStatus] = useState<ExperimentalStatusResponse | null>(null);
   const [cloneModalOpen, setCloneModalOpen] = useState(false);
   const [cloneConsent, setCloneConsent] = useState(false);
@@ -189,10 +193,6 @@ export function ResearchLabPage() {
     data?.columns.filter((c) => (visibleCols ? visibleCols.includes(c.key) : c.default_visible)) ??
     [];
   const hasFilters = Boolean(search.trim()) || participant !== "all" || session !== "all" || pose !== "all";
-  const maxClassCount =
-    overview && overview.class_distribution.length > 0
-      ? Math.max(...overview.class_distribution.map((c) => c.sample_count))
-      : 1;
 
   return (
     <div className="mx-auto w-full max-w-[1280px] flex-1 space-y-7 px-5 py-8 sm:px-8 lg:py-10">
@@ -387,7 +387,9 @@ export function ResearchLabPage() {
             { id: "eda", label: "EDA" },
             { id: "features", label: "Feature Engineering" },
             { id: "model_lab", label: "Model Lab" },
+            { id: "verification", label: "Verification" },
             { id: "experiments", label: "Experiments" },
+            { id: "findings", label: "Findings" },
           ] as const
         ).map((tab) => {
           const active = activeTab === tab.id;
@@ -415,7 +417,9 @@ export function ResearchLabPage() {
       {activeTab === "eda" && <EdaTab />}
       {activeTab === "features" && <FeatureEngineeringTab />}
       {activeTab === "model_lab" && <ModelLabTab />}
+      {activeTab === "verification" && <VerificationTab />}
       {activeTab === "experiments" && <ExperimentsTab />}
+      {activeTab === "findings" && <FindingsTab />}
 
       {activeTab === "dataset" && (
         <>
@@ -497,49 +501,85 @@ export function ResearchLabPage() {
         </section>
       )}
 
-      {/* Class Distribution */}
+      {/* Visual Class & Pose Distributions (Primary) */}
       {overview && overview.class_distribution.length > 0 && (
-        <section
-          className="rounded-[18px] p-5"
-          style={{
-            backgroundColor: "var(--fp-surface)",
-            border: "1px solid var(--fp-divider)",
-          }}
-        >
-          <h2 className="text-[15px] font-semibold" style={{ color: "var(--fp-text)" }}>
-            Class distribution
-          </h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {overview.class_distribution.map((cls) => (
-              <div key={cls.participant_code} className="space-y-1.5">
-                <div className="flex items-center justify-between text-[13px]">
-                  <span className="font-medium" style={{ color: "var(--fp-text)" }}>
-                    {cls.participant_code}
-                  </span>
-                  <span className="tabular-nums" style={{ color: "var(--fp-text-secondary)" }}>
-                    {cls.sample_count} samples · {cls.session_count}s
-                  </span>
-                </div>
-                <div
-                  className="h-2 w-full overflow-hidden rounded-full"
-                  style={{ backgroundColor: "var(--fp-surface-muted)" }}
-                >
-                  <div
-                    className="h-full rounded-full transition-all"
-                    style={{
-                      width: `${Math.max(4, Math.round((cls.sample_count / maxClassCount) * 100))}%`,
-                      backgroundColor: "var(--fp-accent)",
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
+        <section className="grid gap-5 lg:grid-cols-2">
+          <div
+            className="rounded-[18px] p-5"
+            style={{ backgroundColor: "var(--fp-surface)", border: "1px solid var(--fp-divider)" }}
+          >
+            <h2 className="text-[15px] font-semibold" style={{ color: "var(--fp-text)" }}>
+              Samples &amp; sessions per participant
+            </h2>
+            <PlotlyChart
+              height={240}
+              showToolbar
+              exportName="dataset-participants"
+              data={[
+                {
+                  type: "bar",
+                  name: "Samples",
+                  x: overview.class_distribution.map((c) => c.participant_code),
+                  y: overview.class_distribution.map((c) => c.sample_count),
+                  marker: { color: "#2859D9" },
+                },
+                {
+                  type: "bar",
+                  name: "Sessions",
+                  x: overview.class_distribution.map((c) => c.participant_code),
+                  y: overview.class_distribution.map((c) => c.session_count),
+                  marker: { color: "#18765B" },
+                },
+              ]}
+              layout={{ barmode: "group", yaxis: { title: "Count" } }}
+            />
+          </div>
+
+          <div
+            className="rounded-[18px] p-5"
+            style={{ backgroundColor: "var(--fp-surface)", border: "1px solid var(--fp-divider)" }}
+          >
+            <h2 className="text-[15px] font-semibold" style={{ color: "var(--fp-text)" }}>
+              Head pose distribution
+            </h2>
+            <PlotlyChart
+              height={240}
+              showToolbar
+              exportName="dataset-poses"
+              data={[
+                {
+                  type: "bar",
+                  x: ((overview as unknown as { pose_distribution?: Array<{ pose_category: string; sample_count: number }> }).pose_distribution ?? []).map((p) => p.pose_category),
+                  y: ((overview as unknown as { pose_distribution?: Array<{ pose_category: string; sample_count: number }> }).pose_distribution ?? []).map((p) => p.sample_count),
+                  marker: { color: "#5357B7" },
+                },
+              ]}
+              layout={{ yaxis: { title: "Samples" } }}
+            />
           </div>
         </section>
       )}
 
-      {/* Spreadsheet-like Dataset Table */}
+      {/* Toggle for Detailed Data Table & Pandas Playground */}
       {data && data.status === "ok" && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => setShowDataTable((v) => !v)}
+            className="h-9 rounded-[10px] px-4 text-[13px] font-medium"
+            style={{
+              backgroundColor: showDataTable ? "var(--fp-selected-bg)" : "var(--fp-surface)",
+              color: showDataTable ? "var(--fp-accent)" : "var(--fp-text)",
+              border: "1px solid var(--fp-divider)",
+            }}
+          >
+            {showDataTable ? "Hide data table" : "View data table"}
+          </button>
+        </div>
+      )}
+
+      {/* Spreadsheet-like Dataset Table */}
+      {showDataTable && data && data.status === "ok" && (
         <section
           className="rounded-[18px]"
           style={{
@@ -835,7 +875,7 @@ export function ResearchLabPage() {
       )}
 
       {/* Descriptive Statistics Panel (Pandas/NumPy on filtered subset) */}
-      {data && data.status === "ok" && (
+      {showDataTable && data && data.status === "ok" && (
         <section
           className="rounded-[18px] p-5"
           style={{
@@ -923,7 +963,7 @@ export function ResearchLabPage() {
       )}
 
       {/* Pandas Manipulation Playground */}
-      {data && data.status === "ok" && <PandasPlayground />}
+      {showDataTable && data && data.status === "ok" && <PandasPlayground />}
         </>
       )}
 

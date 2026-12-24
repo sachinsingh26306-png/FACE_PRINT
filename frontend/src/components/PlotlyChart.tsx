@@ -5,6 +5,8 @@ interface PlotlyChartProps {
   data: Record<string, unknown>[];
   layout?: Record<string, unknown>;
   height?: number;
+  showToolbar?: boolean;
+  exportName?: string;
 }
 
 type PlotlyModule = {
@@ -29,7 +31,13 @@ function loadPlotly(): Promise<PlotlyModule> {
   return plotlyPromise;
 }
 
-export function PlotlyChart({ data, layout = {}, height = 280 }: PlotlyChartProps) {
+export function PlotlyChart({
+  data,
+  layout = {},
+  height = 280,
+  showToolbar = false,
+  exportName = "faceprint-chart",
+}: PlotlyChartProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const { resolved } = useTheme();
   const isDark = resolved === "dark";
@@ -102,7 +110,14 @@ export function PlotlyChart({ data, layout = {}, height = 280 }: PlotlyChartProp
     void loadPlotly().then((Plotly) => {
       if (!active || !containerRef.current) return;
       void Plotly.newPlot(containerRef.current, data, mergedLayout, {
-        displayModeBar: false,
+        displayModeBar: showToolbar ? "hover" : false,
+        displaylogo: false,
+        modeBarButtonsToRemove: ["lasso2d", "select2d", "sendDataToCloud"],
+        toImageButtonOptions: {
+          format: "png",
+          filename: exportName,
+          scale: 2,
+        },
         responsive: true,
       });
       observer = new ResizeObserver(() => {
@@ -126,7 +141,7 @@ export function PlotlyChart({ data, layout = {}, height = 280 }: PlotlyChartProp
         });
       }
     };
-  }, [data, layout, isDark]);
+  }, [data, layout, isDark, showToolbar, exportName]);
 
   return <div ref={containerRef} style={{ width: "100%", height: `${height}px` }} />;
 }
