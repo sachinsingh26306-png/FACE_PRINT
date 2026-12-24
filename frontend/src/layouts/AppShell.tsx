@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { path: "/compare", label: "Compare" },
   { path: "/universe", label: "Universe" },
   { path: "/analytics", label: "Insights" },
+  { path: "/research-lab", label: "Research Lab" },
 ] as const;
 
 export function AppShell() {

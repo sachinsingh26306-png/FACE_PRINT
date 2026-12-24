@@ -12,6 +12,7 @@ from app.database.session import get_db
 from app.services.participant_service import get_participant_representative_embedding
 from app.vision.config import DEFAULT_VISION_CONFIG
 from app.vision.embedder import InvalidEmbeddingError, cosine_similarity, euclidean_distance
+from app.vision.group_compare import match_reference_in_group_frame
 from app.vision.pipeline import decode_image_bytes, get_vision_pipeline, resize_for_inference
 
 router = APIRouter(tags=["compare"])
@@ -156,3 +157,65 @@ async def compare_faces(
             "percentage. Provisional thresholds are academic defaults pending Phase 3 evaluation."
         ),
     }
+
+
+@router.post("/compare/group")
+async def compare_group_photo(
+    group_image: UploadFile = File(...),
+    reference_image: UploadFile | None = File(default=None),
+    participant_id: str | None = Form(default=None),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Locate a single reference person inside a group photograph strictly in memory.
+
+    Detects all faces with YuNet, generates individual 128-D SFace embeddings, ranks cosine
+    similarity against the reference embedding, and applies provisional match/ambiguity rules.
+    Raw photographs are never stored on disk.
+    """
+    t0 = time.perf_counter()
+    rec_cfg = DEFAULT_VISION_CONFIG.recognition
+
+    if reference_image is None and not participant_id:
+        raise FaceprintError(
+            "A reference face is required (upload, camera capture, or enrolled profile).",
+            code="missing_reference_input",
+            status_code=400,
+        )
+
+    if reference_image is not None:
+        ref_vec, ref_meta = await _extract_from_upload(reference_image, "Reference")
+    else:
+        assert participant_id is not None
+        p_ref, ref_vec = get_participant_representative_embedding(
+            db, participant_id, expected_dim=rec_cfg.embedding_dim
+        )
+        ref_meta = {
+            "source": "participant",
+            "label": "Reference",
+            "participant_id": p_ref.id,
+            "display_name": p_ref.display_name,
+            "sample_count": p_ref.sample_count,
+            "face": None,
+            "landmarks": None,
+        }
+
+    group_raw = await group_image.read()
+    if len(group_raw) > MAX_IMAGE_BYTES:
+        raise FaceprintError(
+            "Group photograph exceeds 10 MB limit.", code="image_too_large", status_code=400
+        )
+    group_frame = decode_image_bytes(group_raw)
+    if group_frame is None:
+        raise FaceprintError(
+            "Group photograph could not be decoded as a valid image.",
+            code="invalid_image",
+            status_code=400,
+        )
+
+    # Preserve higher resolution than 1:1 compare so smaller group faces remain detectable
+    group_frame = resize_for_inference(group_frame, max_width=1280, max_height=960)
+    pipeline = get_vision_pipeline()
+    result = match_reference_in_group_frame(pipeline, ref_vec, group_frame, rec_cfg=rec_cfg)
+    result["reference"] = ref_meta
+    result["total_latency_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+    return result

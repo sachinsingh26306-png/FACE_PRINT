@@ -8,6 +8,11 @@ import type {
   SystemInfoResponse,
 } from "@/types/api";
 import type { UniverseNeighborsResponse, UniversePayload } from "@/types/universe";
+import type {
+  DatasetExplorerResponse,
+  ExperimentalStatusResponse,
+  GroupPhotoCompareResult,
+} from "@/types/research";
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "";
 
@@ -177,4 +182,59 @@ export function getUniverseNeighbors(
   return fetchJson<UniverseNeighborsResponse>(
     `/api/analytics/universe/neighbors/${encodeURIComponent(sampleId)}?k=${k}`,
   );
+}
+
+/* Phase 6.1 — Group Photo Compare, Experimental DB & Dataset Explorer */
+
+export function compareGroupPhoto(formData: FormData): Promise<GroupPhotoCompareResult> {
+  return fetchJson<GroupPhotoCompareResult>("/api/compare/group", {
+    method: "POST",
+    body: formData,
+  });
+}
+
+export function getExperimentalStatus(): Promise<ExperimentalStatusResponse> {
+  return fetchJson<ExperimentalStatusResponse>("/api/database/experimental-status");
+}
+
+export function cloneV1Database(confirmConsent: boolean): Promise<{
+  cloned: boolean;
+  cloned_at: string;
+  experimental_database_path: string;
+  safety_backup: string | null;
+  integrity_ok: boolean;
+  counts: { participants: number; sessions: number; embeddings: number };
+}> {
+  return fetchJson("/api/database/clone-from-v1", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ confirm_consent: confirmConsent }),
+  });
+}
+
+export function getDatasetExplorer(params: {
+  search?: string;
+  participant?: string;
+  session?: string;
+  pose?: string;
+  sortBy?: string;
+  sortDir?: "asc" | "desc";
+  page?: number;
+  pageSize?: number;
+  statsColumns?: string[];
+}): Promise<DatasetExplorerResponse> {
+  const qs = new URLSearchParams();
+  if (params.search) qs.set("search", params.search);
+  if (params.participant && params.participant !== "all") qs.set("participant", params.participant);
+  if (params.session && params.session !== "all") qs.set("session", params.session);
+  if (params.pose && params.pose !== "all") qs.set("pose", params.pose);
+  if (params.sortBy) qs.set("sort_by", params.sortBy);
+  if (params.sortDir) qs.set("sort_dir", params.sortDir);
+  if (params.page) qs.set("page", String(params.page));
+  if (params.pageSize) qs.set("page_size", String(params.pageSize));
+  if (params.statsColumns && params.statsColumns.length > 0) {
+    qs.set("stats_columns", params.statsColumns.join(","));
+  }
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  return fetchJson<DatasetExplorerResponse>(`/api/analytics/explorer${suffix}`);
 }

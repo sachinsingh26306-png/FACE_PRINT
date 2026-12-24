@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ChangeEvent } from "react";
 import { Camera, RotateCcw, Upload, User } from "lucide-react";
 import { FaceOverlayCanvas } from "@/components/FaceOverlayCanvas";
+import { GroupPhotoCompare } from "@/features/compare/GroupPhotoCompare";
 import { useWebcam } from "@/hooks/useWebcam";
 import { compareFaces, listParticipants } from "@/services/api";
 import type { CompareInputMeta, ComparisonResult, ParticipantSummary } from "@/types/api";
@@ -206,6 +207,7 @@ function CompareSlotPanel({
 
 export function ComparePage() {
   const webcam = useWebcam({ width: 640, height: 480 });
+  const [compareMode, setCompareMode] = useState<"pair" | "group">("pair");
   const [participants, setParticipants] = useState<ParticipantSummary[]>([]);
   const [slotA, setSlotA] = useState<CompareSlotState>(EMPTY_SLOT);
   const [slotB, setSlotB] = useState<CompareSlotState>(EMPTY_SLOT);
@@ -291,21 +293,68 @@ export function ComparePage() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[1060px] flex-1 flex-col justify-center px-5 py-10 sm:px-8">
+    <div className="mx-auto flex w-full max-w-[1160px] flex-1 flex-col justify-center px-5 py-10 sm:px-8">
       <div className="text-center">
         <h1
           className="text-[30px] font-semibold tracking-[-0.025em] sm:text-[34px]"
           style={{ color: "var(--fp-text)" }}
         >
-          Compare two faces
+          {compareMode === "pair" ? "Compare two faces" : "Find a face in a group photo"}
         </h1>
         <p
           className="mt-2 text-[15px]"
           style={{ color: "var(--fp-text-secondary)" }}
         >
-          Select two photos, take snapshots, or pick saved profiles.
+          {compareMode === "pair"
+            ? "Select two photos, take snapshots, or pick saved profiles."
+            : "Supply one reference face and upload a group photograph analyzed locally in memory."}
         </p>
+
+        {/* Mode Switcher: Face to face | Group photo */}
+        <div
+          className="mx-auto mt-5 inline-flex rounded-[12px] p-1"
+          style={{
+            backgroundColor: "var(--fp-surface-muted)",
+            border: "1px solid var(--fp-divider)",
+          }}
+          role="tablist"
+          aria-label="Comparison mode"
+        >
+          {(
+            [
+              { id: "pair", label: "Face to face" },
+              { id: "group", label: "Group photo" },
+            ] as const
+          ).map(({ id, label }) => {
+            const active = compareMode === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  closeWebcam();
+                  setCompareMode(id);
+                }}
+                className="rounded-[9px] px-4 py-1.5 text-[13px] font-medium transition-colors"
+                style={{
+                  backgroundColor: active ? "var(--fp-surface)" : "transparent",
+                  color: active ? "var(--fp-text)" : "var(--fp-text-secondary)",
+                  boxShadow: active ? "var(--fp-shadow-sm)" : "none",
+                }}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
       </div>
+
+      {compareMode === "group" ? (
+        <GroupPhotoCompare participants={participants} />
+      ) : (
+        <>
 
       {/* Inline webcam snapshot modal */}
       {webcamTarget && (
@@ -495,6 +544,8 @@ export function ComparePage() {
             Based on a provisional academic similarity threshold ({result.thresholds.match}).
           </p>
         </section>
+      )}
+        </>
       )}
     </div>
   );

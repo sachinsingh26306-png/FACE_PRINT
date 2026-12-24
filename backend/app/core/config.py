@@ -17,18 +17,29 @@ def _resolve_project_root() -> Path:
     return Path(__file__).resolve().parents[3]
 
 
+def _resolve_stable_v1_data_dir() -> Path:
+    """Path to the preserved stable V1 biometric directory (read-only source for opt-in cloning)."""
+    override = os.environ.get("FACEPRINT_V1_DATA_DIR")
+    if override:
+        return Path(override).expanduser().resolve()
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    if local_app_data:
+        return Path(local_app_data) / "FACEPRINT"
+    return Path.home() / ".local" / "share" / "FACEPRINT"
+
+
 def _resolve_default_data_dir() -> Path:
-    """Resolve runtime biometric directory outside cloud-synced folders."""
+    """Resolve isolated experimental runtime directory outside cloud-synced folders and V1 data."""
     override = os.environ.get("FACEPRINT_DATA_DIR")
     if override:
         return Path(override).expanduser().resolve()
 
     local_app_data = os.environ.get("LOCALAPPDATA")
     if local_app_data:
-        return Path(local_app_data) / "FACEPRINT"
+        return Path(local_app_data) / "FACEPRINT-RESEARCH-LAB"
 
     # Cross-platform fallback
-    return Path.home() / ".local" / "share" / "FACEPRINT"
+    return Path.home() / ".local" / "share" / "FACEPRINT-RESEARCH-LAB"
 
 
 def is_cloud_synced_path(path: Path) -> bool:
@@ -66,6 +77,13 @@ class Settings(BaseSettings):
 
     project_root: Path = Field(default_factory=_resolve_project_root)
     data_dir: Path = Field(default_factory=_resolve_default_data_dir)
+    stable_v1_data_dir: Path = Field(default_factory=_resolve_stable_v1_data_dir)
+    experimental_mode: bool = True
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def stable_v1_database_path(self) -> Path:
+        return self.stable_v1_data_dir / "faceprint.db"
 
     @computed_field  # type: ignore[prop-decorator]
     @property

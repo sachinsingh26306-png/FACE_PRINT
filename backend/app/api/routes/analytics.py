@@ -22,6 +22,7 @@ from app.analytics.eda import (
     compute_dataset_summary,
     compute_descriptive_stats,
 )
+from app.analytics.explorer import compute_explorer_payload
 from app.analytics.features import compute_engineered_features
 from app.analytics.recommendations import compute_similarity_recommendations
 from app.analytics.reduction import compute_pca_projection
@@ -59,6 +60,39 @@ def read_quality(db: Session = Depends(get_db)) -> dict:
 def read_eda(db: Session = Depends(get_db)) -> dict:
     ds = extract_dataset(db)
     return _cached_compute("eda", ds.dataset_hash, lambda: compute_descriptive_stats(ds))
+
+
+@router.get("/explorer")
+def read_dataset_explorer(
+    search: str | None = Query(default=None, max_length=80),
+    participant: str | None = Query(default=None, max_length=40),
+    session: str | None = Query(default=None, max_length=40),
+    pose: str | None = Query(default=None, max_length=40),
+    sort_by: str = Query(default="sample_id", max_length=40),
+    sort_dir: str = Query(default="asc", pattern="^(asc|desc)$"),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=25, ge=1, le=200),
+    stats_columns: str | None = Query(default=None, max_length=300),
+    db: Session = Depends(get_db),
+) -> dict:
+    ds = extract_dataset(db)
+    parsed_stats_cols = (
+        [c.strip() for c in stats_columns.split(",") if c.strip()]
+        if stats_columns
+        else None
+    )
+    return compute_explorer_payload(
+        ds,
+        search=search,
+        participant=participant,
+        session=session,
+        pose=pose,
+        sort_by=sort_by,
+        sort_dir=sort_dir,
+        page=page,
+        page_size=page_size,
+        stats_columns=parsed_stats_cols,
+    )
 
 
 @router.get("/correlations")
