@@ -301,3 +301,70 @@ export function getEdaExploration(params: {
 export function getResearchExperiments(): Promise<Record<string, unknown>> {
   return fetchJson("/api/research-lab/experiments");
 }
+
+/* Phase 6.3 — Feature Engineering & Dimensionality Reduction */
+
+export function getFeatureExtraction(): Promise<Record<string, unknown>> {
+  return fetchJson("/api/feature-lab/extraction");
+}
+
+export function runFeatureSelection(payload: {
+  method: string;
+  manual_features?: string[];
+  variance_threshold?: number;
+  correlation_threshold?: number;
+  top_k?: number;
+}): Promise<Record<string, unknown>> {
+  return fetchJson("/api/feature-lab/selection", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getInteractionFeatures(): Promise<Record<string, unknown>> {
+  return fetchJson("/api/feature-lab/interactions");
+}
+
+export function runDimensionalityReduction(payload: {
+  algorithm: "pca" | "lda" | "svd" | "tsne";
+  n_components: number;
+  perplexity?: number;
+  random_state?: number;
+}): Promise<Record<string, unknown>> {
+  return fetchJson("/api/feature-lab/reduce", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function compareDrAlgorithms(params: {
+  nComponents?: number;
+  perplexity?: number;
+  randomState?: number;
+} = {}): Promise<Record<string, unknown>> {
+  const qs = new URLSearchParams();
+  if (params.nComponents) qs.set("n_components", String(params.nComponents));
+  if (params.perplexity) qs.set("perplexity", String(params.perplexity));
+  if (params.randomState) qs.set("random_state", String(params.randomState));
+  return fetchJson(`/api/feature-lab/compare?${qs.toString()}`);
+}
+
+export function getPipelineConfig(): Promise<Record<string, unknown>> {
+  return fetchJson("/api/feature-lab/pipeline-config");
+}
+
+export function savePipelineConfig(payload: {
+  feature_selection_method: string;
+  preprocessing_method: string;
+  dr_method: string;
+  n_components: number;
+  random_seed: number;
+}): Promise<Record<string, unknown>> {
+  return fetchJson("/api/feature-lab/pipeline-config", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}

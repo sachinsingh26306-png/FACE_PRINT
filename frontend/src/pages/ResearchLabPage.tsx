@@ -18,6 +18,7 @@ import {
 } from "@/services/api";
 import { EdaTab } from "@/features/research/EdaTab";
 import { ExperimentsTab } from "@/features/research/ExperimentsTab";
+import { FeatureEngineeringTab } from "@/features/research/FeatureEngineeringTab";
 import { PandasPlayground } from "@/features/research/PandasPlayground";
 import { PreprocessingTab } from "@/features/research/PreprocessingTab";
 import type {
@@ -53,7 +54,7 @@ function formatCell(value: string | number | null | undefined, type: "numerical"
 }
 
 export function ResearchLabPage() {
-  const [activeTab, setActiveTab] = useState<"dataset" | "preprocessing" | "eda" | "experiments">("dataset");
+  const [activeTab, setActiveTab] = useState<"dataset" | "preprocessing" | "eda" | "experiments" | "features">("dataset");
   const [expStatus, setExpStatus] = useState<ExperimentalStatusResponse | null>(null);
   const [cloneModalOpen, setCloneModalOpen] = useState(false);
   const [cloneConsent, setCloneConsent] = useState(false);
@@ -383,6 +384,7 @@ export function ResearchLabPage() {
             { id: "dataset", label: "Dataset" },
             { id: "preprocessing", label: "Preprocessing" },
             { id: "eda", label: "EDA" },
+            { id: "features", label: "Feature Engineering" },
             { id: "experiments", label: "Experiments" },
           ] as const
         ).map((tab) => {
@@ -409,6 +411,7 @@ export function ResearchLabPage() {
 
       {activeTab === "preprocessing" && <PreprocessingTab />}
       {activeTab === "eda" && <EdaTab />}
+      {activeTab === "features" && <FeatureEngineeringTab />}
       {activeTab === "experiments" && <ExperimentsTab />}
 
       {activeTab === "dataset" && (
