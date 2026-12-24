@@ -1,0 +1,26 @@
+# FACEPRINT Backend Dependencies (Python 3.14.4 verified, CPU-first)
+# Single OpenCV distribution: opencv-contrib-python provides cv2 + contrib modules
+# required by MediaPipe without installing a redundant opencv-python package.
+
+fastapi==0.168.3
+uvicorn==0.58.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+sqlalchemy==2.1.10
+websockets>=13.0
+python-multipart>=0.0.12
+
+# Data Science & Computer Vision
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+scikit-learn==1.10.0
+opencv-contrib-python==5.1.0.95
+mediapipe==1.5.0
+matplotlib==3.11.2
+seaborn==0.13.2
+
+# Diagnostics & Testing
+psutil==7.2.2
+pytest==9.2.0
+httpx==0.29.0

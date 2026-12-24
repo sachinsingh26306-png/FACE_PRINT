@@ -1,0 +1,16 @@
+"""Aggregated API router mounted under /api."""
+
+from fastapi import APIRouter
+
+from app.api.routes import analytics, compare, database, enrollment, health, models, participants, system, ws
+
+api_router = APIRouter(prefix="/api")
+api_router.include_router(health.router)
+api_router.include_router(system.router)
+api_router.include_router(models.router)
+api_router.include_router(database.router)
+api_router.include_router(participants.router)
+api_router.include_router(enrollment.router)
+api_router.include_router(compare.router)
+api_router.include_router(analytics.router)
+api_router.include_router(ws.router)

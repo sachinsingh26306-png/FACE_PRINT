@@ -1,0 +1,138 @@
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "tailwindcss";
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --fp-bg: #F7F8FA;
+  --fp-surface: #FFFFFF;
+  --fp-surface-elevated: #FFFFFF;
+  --fp-surface-muted: #F0F2F5;
+  --fp-text: #191B1F;
+  --fp-text-secondary: #626873;
+  --fp-accent: #2859D9;
+  --fp-accent-hover: #1F4CC2;
+  --fp-accent-text: #FFFFFF;
+  --fp-selected-bg: #EAF0FF;
+  --fp-divider: #E5E7EB;
+  --fp-divider-strong: #D1D5DB;
+  --fp-success: #18765B;
+  --fp-success-bg: #E9F6F2;
+  --fp-error: #C73636;
+  --fp-error-bg: #FCEEEF;
+  --fp-shadow-sm: 0 1px 2px rgba(25, 27, 31, 0.04);
+  --fp-shadow-md: 0 8px 24px rgba(25, 27, 31, 0.06);
+  --fp-nav-bg: rgba(247, 248, 250, 0.88);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --fp-bg: #111214;
+  --fp-surface: #1A1C20;
+  --fp-surface-elevated: #22252B;
+  --fp-surface-muted: #22252B;
+  --fp-text: #F5F6F8;
+  --fp-text-secondary: #A1A7B2;
+  --fp-accent: #8FAEFF;
+  --fp-accent-hover: #A4BEFF;
+  --fp-accent-text: #0F1420;
+  --fp-selected-bg: rgba(143, 174, 255, 0.14);
+  --fp-divider: #30343B;
+  --fp-divider-strong: #3E434D;
+  --fp-success: #4CC39B;
+  --fp-success-bg: rgba(76, 195, 155, 0.12);
+  --fp-error: #F07373;
+  --fp-error-bg: rgba(240, 115, 115, 0.12);
+  --fp-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --fp-shadow-md: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --fp-nav-bg: rgba(17, 18, 20, 0.88);
+}
+
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+  background-color: var(--fp-bg);
+  color: var(--fp-text);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--fp-accent) 68%, transparent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible),
+input:focus:not(:focus-visible),
+select:focus:not(:focus-visible),
+summary:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Clean restrained scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--fp-divider-strong);
+  border-radius: 999px;
+}
+
+/* Smooth gentle ambient breath for homepage sculpture */
+@keyframes fp-sculpture-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.fp-sculpture-float {
+  animation: fp-sculpture-float 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-sculpture-float {
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
