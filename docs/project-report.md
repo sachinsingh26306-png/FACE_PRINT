@@ -1,6 +1,6 @@
 # Faceprint v1.0.0 — Academic Project Report
 
-**Author:** T. Sanjay Mithra ([LinkedIn](https://www.linkedin.com/in/sanjay-mithra/))  
+**Author:** Sachin Kumar Singh ([LinkedIn](https://www.linkedin.com/in/sachin-kumar-singh-037042366/))  
 **Category:** Foundation of Data Science — Academic Capstone Prototype
 
 ---

@@ -104,5 +104,5 @@ Run backend and frontend dev servers separately with `scripts\start.bat`, then o
 
 ## Author
 
-**T. Sanjay Mithra**  
-LinkedIn: https://www.linkedin.com/in/sanjay-mithra/
+**Sachin Kumar Singh**  
+LinkedIn: https://www.linkedin.com/in/sachin-kumar-singh-037042366/
